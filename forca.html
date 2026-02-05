@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Jogo da Forca</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+      :root{
+        --bg:#0b0f12;
+        --panel:#0f1417;
+        --accent:#37ff9a;
+        --muted:#8b949e;
+        --glass: rgba(255,255,255,0.03);
+        --red:#ff6b6b;
+        --radius:12px;
+      }
+      *{box-sizing:border-box}
+      html,body{height:100%}
+      body{
+        margin:0;
+        min-height:100%;
+        font-family: 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", monospace;
+        background: radial-gradient(1200px 600px at 10% 10%, #071018 0%, transparent 10%), radial-gradient(900px 400px at 90% 90%, #081217 0%, transparent 12%), var(--bg);
+        color:var(--muted);
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        padding:36px;
+      }
+      .terminal{
+        width:100%;
+        max-width:900px;
+        border-radius:var(--radius);
+        background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+        box-shadow: 0 12px 40px rgba(2,6,10,0.7), inset 0 1px 0 rgba(255,255,255,0.02);
+        border:1px solid rgba(255,255,255,0.03);
+        overflow:hidden;
+      }
+      .term-header{
+        display:flex;
+        align-items:center;
+        gap:12px;
+        padding:12px 14px;
+        background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));
+        border-bottom:1px solid rgba(255,255,255,0.02);
+      }
+      .term-dots{display:flex;gap:8px}
+      .dot{width:12px;height:12px;border-radius:50%;box-shadow:0 1px 0 rgba(0,0,0,0.6) inset}
+      .dot.red{background:#ff5f56}
+      .dot.yellow{background:#ffbd2e}
+      .dot.green{background:#27c93f}
+      .term-title{flex:1;color:var(--muted);font-weight:600;font-size:13px}
+      .term-body{padding:28px 36px 32px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent 40%)}
+      .header-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+      h1{margin:0;color:var(--muted);font-size:14px}
+      #word{
+        font-size:36px;
+        letter-spacing:14px;
+        font-weight:600;
+        color:var(--accent);
+        margin:18px 0 6px;
+        text-transform:uppercase;
+      }
+      #word::after{content:'';display:inline-block;width:8px;height:22px;margin-left:6px;background:var(--accent);opacity:0.9;border-radius:2px;animation:blink 1s steps(2,start) infinite}
+      @keyframes blink{50%{opacity:0}}
+      #attempts{color:var(--muted);font-size:13px}
+      #guessed-letters{color:var(--muted);margin-top:10px;font-size:13px}
+      #message{margin-top:14px;min-height:28px}
+      .msg{padding:8px 12px;border-radius:8px;display:inline-block;transition:opacity .6s}
+      .msg.success{background:rgba(55,255,154,0.08);color:var(--accent);border:1px solid rgba(55,255,154,0.12)}
+      .msg.error{background:rgba(255,107,107,0.06);color:var(--red);border:1px solid rgba(255,107,107,0.08)}
+      .msg.fade{opacity:0}
+      #keyboard{margin-top:18px;display:grid;grid-template-columns:repeat(10,40px);gap:10px;justify-content:center}
+      .key{height:40px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:linear-gradient(180deg, rgba(255,255,255,0.015), rgba(255,255,255,0.005));color:var(--muted);cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center;user-select:none}
+      .key:hover{box-shadow:0 6px 18px rgba(0,0,0,0.6);transform:translateY(-1px)}
+      .key.correct{background:linear-gradient(180deg, rgba(55,255,154,0.12), rgba(55,255,154,0.06));color:var(--accent);border-color:rgba(55,255,154,0.12)}
+      .key.wrong{background:linear-gradient(180deg, rgba(255,107,107,0.04), rgba(255,107,107,0.02));color:var(--red);border-color:rgba(255,107,107,0.06)}
+      .key:disabled{opacity:0.7;cursor:default}
+      #restart{margin-top:16px;padding:8px 12px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted);cursor:pointer}
+      #restart:hover{border-color:rgba(255,255,255,0.08)}
+      @media(max-width:540px){
+        #word{font-size:28px;letter-spacing:8px}
+        .term-body{padding:18px}
+        #keyboard{grid-template-columns:repeat(8,36px)}
+      }
+    </style>
+  </head>
+  <body>
+    <div class="terminal">
+      <div class="term-header">
+        <div class="term-dots">
+          <span class="dot red"></span>
+          <span class="dot yellow"></span>
+          <span class="dot green"></span>
+        </div>
+        <div class="term-title">Jogo da Forca — integrado</div>
+        <div style="width:36px"></div>
+      </div>
+      <div class="term-body">
+        <div class="header-row">
+          <h1>Jogo da Forca</h1>
+          <div id="attempts">Tentativas restantes: 6</div>
+        </div>
+        <div id="word">_ _ _ _ _</div>
+        <div id="message" aria-live="polite"></div>
+        <div id="guessed-letters">Letras tentadas:</div>
+        <div id="keyboard" aria-label="Teclado de letras"></div>
+        <div style="margin-top:14px; text-align:center;">
+          <button id="restart">Reiniciar</button>
+        </div>
+      </div>
+    </div>
+    <script>
+      const words = [
+        "javascript",
+        "html",
+        "css",
+        "programacao",
+        "desenvolvedor",
+      ];
+      let selectedWord = words[Math.floor(Math.random() * words.length)];
+      let guessedLetters = [];
+      let attemptsLeft = 6;
+      let displayedWord = Array(selectedWord.length).fill("_");
+
+      const wordElement = document.getElementById("word");
+      const attemptsElement = document.getElementById("attempts");
+      const guessedLettersElement = document.getElementById("guessed-letters");
+      const keyboardElement = document.getElementById("keyboard");
+      const messageElement = document.getElementById("message");
+      const restartButton = document.getElementById("restart");
+      let messageTimeout = null;
+
+      function updateDisplay() {
+        wordElement.textContent = displayedWord
+          .map((ch) => (ch === "_" ? ch : ch.toUpperCase()))
+          .join(" ");
+        attemptsElement.textContent = `Tentativas restantes: ${attemptsLeft}`;
+        guessedLettersElement.textContent = `Letras tentadas: ${guessedLetters.join(", ")}`;
+      }
+
+      function checkGameOver() {
+        const WIN_DURATION = 1200;
+        const LOSE_DURATION = 1600;
+        if (displayedWord.join("").toLowerCase() === selectedWord) {
+          showMessage("Parabéns! Você adivinhou a palavra!", "success", WIN_DURATION);
+          setTimeout(resetGame, WIN_DURATION + 500);
+        } else if (attemptsLeft <= 0) {
+          showMessage(`Fim de jogo! A palavra era: ${selectedWord}`, "error", LOSE_DURATION);
+          setTimeout(resetGame, LOSE_DURATION + 600);
+        }
+      }
+
+      function showMessage(text, type, duration = 1400) {
+        if (messageTimeout) {
+          clearTimeout(messageTimeout);
+          messageTimeout = null;
+        }
+        messageElement.textContent = text;
+        messageElement.className = type === "success" ? "msg success" : "msg error";
+        // ensure visible
+        messageElement.classList.remove("fade");
+        // schedule fade and clear
+        messageTimeout = setTimeout(() => {
+          messageElement.classList.add("fade");
+          const clearAfterFade = () => {
+            messageElement.textContent = "";
+            messageElement.className = "";
+            messageElement.removeEventListener("transitionend", clearAfterFade);
+          };
+          messageElement.addEventListener("transitionend", clearAfterFade);
+          messageTimeout = null;
+        }, duration);
+      }
+
+      function resetGame() {
+        selectedWord = words[Math.floor(Math.random() * words.length)];
+        guessedLetters = [];
+        attemptsLeft = 6;
+        displayedWord = Array(selectedWord.length).fill("_");
+        // reset keyboard
+        keyboardElement.innerHTML = "";
+        createKeyboard();
+        if (messageTimeout) {
+          clearTimeout(messageTimeout);
+          messageTimeout = null;
+        }
+        messageElement.textContent = "";
+        messageElement.className = "";
+        updateDisplay();
+      }
+
+      function createKeyboard() {
+        const rows = [
+          "qwertyuiop",
+          "asdfghjkl",
+          "zxcvbnm",
+        ];
+
+        rows.forEach((row) => {
+          for (const letter of row) {
+            const btn = document.createElement("button");
+            btn.className = "key";
+            btn.textContent = letter.toUpperCase();
+            btn.setAttribute("data-letter", letter);
+            btn.addEventListener("click", () => handleGuess(letter, btn));
+            keyboardElement.appendChild(btn);
+          }
+        });
+      }
+
+      function handleGuess(letter, btn) {
+        if (guessedLetters.includes(letter)) return;
+        guessedLetters.push(letter);
+        btn.disabled = true;
+
+        if (selectedWord.includes(letter)) {
+          btn.classList.add("correct");
+          for (let i = 0; i < selectedWord.length; i++) {
+            if (selectedWord[i] === letter) displayedWord[i] = letter.toUpperCase();
+          }
+        } else {
+          btn.classList.add("wrong");
+          attemptsLeft--;
+        }
+
+        updateDisplay();
+        checkGameOver();
+      }
+
+      createKeyboard();
+      updateDisplay();
+
+      restartButton.addEventListener("click", () => {
+        if (messageTimeout) {
+          clearTimeout(messageTimeout);
+          messageTimeout = null;
+        }
+        resetGame();
+        showMessage("Jogo reiniciado", "success", 900);
+      });
+    </script>
+  </body>
+</html>
